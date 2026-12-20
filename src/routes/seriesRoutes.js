@@ -44,4 +44,28 @@ router.post('/', verifyToken, requireRole('ADMIN'), async (req, res) => {
   }
 });
 
+// PUT /api/series/:id
+router.put('/:id', verifyToken, requireRole('ADMIN'), async (req, res) => {
+  try {
+    const { title, release_year, description } = req.body;
+    const year = Number(release_year);
+
+    if (!title || !release_year || Number.isNaN(year) || year < 1990 || year > 2100) {
+      return res.status(400).json({ message: 'Judul dan tahun rilis valid wajib diisi.' });
+    }
+
+    const [result] = await pool.query(
+      'UPDATE game_series SET title = ?, release_year = ?, description = ? WHERE id = ?',
+      [title.trim(), year, description ? description.trim() : null, req.params.id]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Seri game tidak ditemukan.' });
+    }
+
+    return res.status(200).json({ message: 'Seri game berhasil diperbarui.' });
+  } catch (err) {
+    return res.status(500).json({ message: 'Terjadi kesalahan server.', error: err.message });
+  }
+});
+
 module.exports = router;

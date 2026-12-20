@@ -18,4 +18,30 @@ router.get('/', verifyToken, async (req, res) => {
   }
 });
 
+// POST /api/series 
+router.post('/', verifyToken, requireRole('ADMIN'), async (req, res) => {
+  try {
+    const { title, release_year, description } = req.body;
+    const year = Number(release_year);
+
+    if (!title || !release_year || Number.isNaN(year) || year < 1990 || year > 2100) {
+      return res.status(400).json({ message: 'Judul dan tahun rilis valid wajib diisi.' });
+    }
+
+    const [result] = await pool.query(
+      'INSERT INTO game_series (title, release_year, description) VALUES (?, ?, ?)',
+      [title.trim(), year, description ? description.trim() : null]
+    );
+
+    return res.status(201).json({
+      id: result.insertId,
+      title: title.trim(),
+      release_year: year,
+      description: description ? description.trim() : null,
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Terjadi kesalahan server.', error: err.message });
+  }
+});
+
 module.exports = router;

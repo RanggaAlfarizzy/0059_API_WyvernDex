@@ -107,4 +107,33 @@ router.post('/login', async (req, res) => {
   }
 });
 
+router.post('/refresh', async (req, res) => {
+  try {
+    const { refreshToken } = req.body;
+    if (!refreshToken) {
+      return res.status(401).json({ message: 'Refresh token tidak ditemukan.' });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+    } catch (err) {
+      return res.status(401).json({ message: 'Refresh token tidak valid atau kedaluwarsa.' });
+    }
+
+    const [rows] = await pool.query(
+      'SELECT id, username, role, refresh_token FROM users WHERE id = ?',
+      [decoded.id]
+    );
+    if (rows.length === 0 || rows[0].refresh_token !== refreshToken) {
+      return res.status(401).json({ message: 'Sesi refresh token tidak valid.' });
+    }
+
+    const newAccessToken = generateAccessToken(rows[0]);
+    return res.status(200).json({ accessToken: newAccessToken });
+  } catch (err) {
+    return res.status(500).json({ message: 'Terjadi kesalahan server.', error: err.message });
+  }
+});
+
 module.exports = router;

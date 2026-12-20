@@ -68,4 +68,18 @@ router.put('/:id', verifyToken, requireRole('ADMIN'), async (req, res) => {
   }
 });
 
+// DELETE /api/series/:id
+router.delete('/:id', verifyToken, requireRole('ADMIN'), async (req, res) => {
+  try {
+    const [result] = await pool.query('DELETE FROM game_series WHERE id = ?', [req.params.id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Seri game tidak ditemukan.' });
+    }
+
+    return res.status(200).json({ message: 'Seri game berhasil dihapus.' });
+  } catch (err) {
+    return res.status(500).json({ message: 'Terjadi kesalahan server.', error: err.message });
+  }
+});
+
 module.exports = router;

@@ -23,6 +23,7 @@ function generateRefreshToken(user) {
   );
 }
 
+// POST /api/auth/register
 router.post('/register', async (req, res) => {
   try {
     const { username, email, password, favorite_weapon } = req.body;
@@ -65,6 +66,7 @@ router.post('/register', async (req, res) => {
   }
 });
 
+// POST /api/auth/login 
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -107,6 +109,7 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// POST /api/auth/refresh 
 router.post('/refresh', async (req, res) => {
   try {
     const { refreshToken } = req.body;
@@ -131,6 +134,16 @@ router.post('/refresh', async (req, res) => {
 
     const newAccessToken = generateAccessToken(rows[0]);
     return res.status(200).json({ accessToken: newAccessToken });
+  } catch (err) {
+    return res.status(500).json({ message: 'Terjadi kesalahan server.', error: err.message });
+  }
+});
+
+// POST /api/auth/logout
+router.post('/logout', verifyToken, async (req, res) => {
+  try {
+    await pool.query('UPDATE users SET refresh_token = NULL WHERE id = ?', [req.user.id]);
+    return res.status(200).json({ message: 'Logout berhasil.' });
   } catch (err) {
     return res.status(500).json({ message: 'Terjadi kesalahan server.', error: err.message });
   }

@@ -137,4 +137,20 @@ router.put('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
     }
 });
 
+// DELETE /api/monsters/:id (ADMIN Only)
+router.delete('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const [result] = await pool.query('DELETE FROM monsters WHERE id = ?', [id]);
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Monster tidak ditemukan.' });
+        }
+
+        return res.status(200).json({ message: 'Monster berhasil dihapus.' });
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal menghapus monster.', error: err.message });
+    }
+});
+
 module.exports = router;

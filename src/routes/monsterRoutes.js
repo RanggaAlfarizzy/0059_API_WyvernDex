@@ -97,4 +97,44 @@ router.post('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
     }
 });
 
+// PUT /api/monsters/:id (ADMIN Only)
+router.put('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const {
+            series_id, name, species_type, element_weakness,
+            ailment_weakness, habitat, danger_level, image_url
+        } = req.body;
+
+        const level = Number(danger_level);
+        if (isNaN(level) || level < 1 || level > 10) {
+            return res.status(400).json({ message: 'danger_level harus bernilai antara 1 hingga 10.' });
+        }
+
+        const [result] = await pool.query(
+            `UPDATE monsters
+             SET series_id = ?, name = ?, species_type = ?, element_weakness = ?,
+                 ailment_weakness = ?, habitat = ?, danger_level = ?, image_url = ?
+             WHERE id = ?`,
+            [series_id, name, species_type, element_weakness, ailment_weakness, habitat, level, image_url || null, id]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Monster tidak ditemukan.' });
+        }
+
+        const [updated] = await pool.query(
+            `SELECT m.*, gs.title AS series_title
+             FROM monsters m
+             JOIN game_series gs ON m.series_id = gs.id
+             WHERE m.id = ?`,
+            [id]
+        );
+
+        return res.status(200).json(updated[0]);
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal memperbarui monster.', error: err.message });
+    }
+});
+
 module.exports = router;

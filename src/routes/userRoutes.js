@@ -59,4 +59,28 @@ router.put('/profile', verifyToken, async (req, res) => {
     }
 });
 
+// GET /api/users?search= (ADMIN Only)
+router.get('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+    try {
+        const { search } = req.query;
+        let query = `
+            SELECT id, username, email, role, favorite_weapon, created_at
+            FROM users
+            WHERE 1=1
+        `;
+        const params = [];
+
+        if (search) {
+            query += ` AND (username LIKE ? OR email LIKE ? OR role LIKE ?)`;
+            params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+        }
+
+        query += ` ORDER BY id DESC`;
+        const [rows] = await pool.query(query, params);
+        return res.status(200).json(rows);
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal memuat daftar pengguna.', error: err.message });
+    }
+});
+
 module.exports = router;

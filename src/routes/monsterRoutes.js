@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
-const { verifyToken, authorizeRoles } = require('../middleware/auth');
+const { verifyToken, requireRole } = require('../middleware/auth');
 
 // GET /api/monsters?search=&series_id= (Semua Role)
 router.get('/', verifyToken, async (req, res) => {
@@ -19,7 +19,7 @@ router.get('/', verifyToken, async (req, res) => {
 
         if (search) {
             query += ` AND (m.name LIKE ? OR m.element_weakness LIKE ?)`;
-            params.push(`%${search}%`, `%${search}%`);
+            params.push(`%${search}\%`, `\%${search}%`);
         }
 
         if (series_id) {
@@ -60,7 +60,7 @@ router.get('/:id', verifyToken, async (req, res) => {
 });
 
 // POST /api/monsters (ADMIN Only)
-router.post('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+router.post('/', verifyToken, requireRole('ADMIN'), async (req, res) => {
     try {
         const {
             series_id, name, species_type, element_weakness,
@@ -98,7 +98,7 @@ router.post('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
 });
 
 // PUT /api/monsters/:id (ADMIN Only)
-router.put('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+router.put('/:id', verifyToken, requireRole('ADMIN'), async (req, res) => {
     try {
         const { id } = req.params;
         const {
@@ -138,7 +138,7 @@ router.put('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
 });
 
 // DELETE /api/monsters/:id (ADMIN Only)
-router.delete('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+router.delete('/:id', verifyToken, requireRole('ADMIN'), async (req, res) => {
     try {
         const { id } = req.params;
         const [result] = await pool.query('DELETE FROM monsters WHERE id = ?', [id]);

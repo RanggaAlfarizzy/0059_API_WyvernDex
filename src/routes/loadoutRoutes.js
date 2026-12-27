@@ -68,4 +68,23 @@ router.post('/', async (req, res) => {
     }
 });
 
+// DELETE /api/loadouts/:id
+router.delete('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const [result] = await pool.query(
+            'DELETE FROM hunt_loadouts WHERE id = ? AND user_id = ?',
+            [id, req.user.id]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Loadout tidak ditemukan atau bukan milik Anda.' });
+        }
+
+        return res.status(200).json({ message: 'Preset loadout berhasil dihapus.' });
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal menghapus preset loadout.', error: err.message });
+    }
+});
+
 module.exports = router;

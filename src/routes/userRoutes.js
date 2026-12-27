@@ -2,7 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const router = express.Router();
 const pool = require('../config/db');
-const { verifyToken, authorizeRoles } = require('../middleware/auth');
+const { verifyToken, requireRole } = require('../middleware/auth');
 
 const VALID_ROLES = ['ADMIN', 'HUNTER'];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -60,7 +60,7 @@ router.put('/profile', verifyToken, async (req, res) => {
 });
 
 // GET /api/users?search= (ADMIN Only)
-router.get('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+router.get('/', verifyToken, requireRole('ADMIN'), async (req, res) => {
     try {
         const { search } = req.query;
         let query = `
@@ -84,7 +84,7 @@ router.get('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
 });
 
 // POST /api/users (ADMIN Only)
-router.post('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+router.post('/', verifyToken, requireRole('ADMIN'), async (req, res) => {
     try {
         const { username, email, password, role, favorite_weapon } = req.body;
 
@@ -128,7 +128,7 @@ router.post('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
 });
 
 // PUT /api/users/:id (ADMIN Only)
-router.put('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+router.put('/:id', verifyToken, requireRole('ADMIN'), async (req, res) => {
     try {
         const { id } = req.params;
         const { username, favorite_weapon, role } = req.body;
@@ -169,7 +169,7 @@ router.put('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
 });
 
 // DELETE /api/users/:id (ADMIN Only)
-router.delete('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+router.delete('/:id', verifyToken, requireRole('ADMIN'), async (req, res) => {
     try {
         const { id } = req.params;
 

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
-const { verifyToken, authorizeRoles } = require('../middleware/auth');
+const { verifyToken, requireRole } = require('../middleware/auth');
 
 const TIME_REGEX = /^\d{2}:\d{2}$/;
 const VALID_STATUS = ['SLAYED', 'CAPTURED'];
@@ -40,7 +40,7 @@ router.get('/', verifyToken, async (req, res) => {
 });
 
 // POST /api/hunt-logs (HUNTER Only)
-router.post('/', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
+router.post('/', verifyToken, requireRole('HUNTER'), async (req, res) => {
     try {
         const {
             monster_id, weapon_used, clear_time,
@@ -92,7 +92,7 @@ router.post('/', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
 });
 
 // PUT /api/hunt-logs/:id (HUNTER Only)
-router.put('/:id', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
+router.put('/:id', verifyToken, requireRole('HUNTER'), async (req, res) => {
     try {
         const { id } = req.params;
         const {
@@ -151,7 +151,7 @@ router.put('/:id', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
 });
 
 // DELETE /api/hunt-logs/:id (HUNTER Only)
-router.delete('/:id', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
+router.delete('/:id', verifyToken, requireRole('HUNTER'), async (req, res) => {
     try {
         const { id } = req.params;
         const [result] = await pool.query(

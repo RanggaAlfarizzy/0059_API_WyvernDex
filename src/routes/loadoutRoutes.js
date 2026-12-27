@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
-const { verifyToken, authorizeRoles } = require('../middleware/auth');
+const { verifyToken, requireRole } = require('../middleware/auth');
 
 // Semua endpoint loadout khusus HUNTER
-router.use(verifyToken, authorizeRoles('HUNTER'));
+router.use(verifyToken, requireRole('HUNTER'));
 
 // GET /api/loadouts?search=
 router.get('/', async (req, res) => {

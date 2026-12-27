@@ -150,4 +150,23 @@ router.put('/:id', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
     }
 });
 
+// DELETE /api/hunt-logs/:id (HUNTER Only)
+router.delete('/:id', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const [result] = await pool.query(
+            'DELETE FROM hunt_logs WHERE id = ? AND user_id = ?',
+            [id, req.user.id]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Jurnal tidak ditemukan atau bukan milik Anda.' });
+        }
+
+        return res.status(200).json({ message: 'Jurnal berburu berhasil dihapus.' });
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal menghapus jurnal berburu.', error: err.message });
+    }
+});
+
 module.exports = router;

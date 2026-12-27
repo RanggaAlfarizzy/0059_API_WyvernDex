@@ -83,4 +83,48 @@ router.get('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
     }
 });
 
+// POST /api/users (ADMIN Only)
+router.post('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+    try {
+        const { username, email, password, role, favorite_weapon } = req.body;
+
+        if (!username || !email || !password || !role) {
+            return res.status(400).json({ message: 'username, email, password, dan role wajib diisi.' });
+        }
+
+        if (!EMAIL_REGEX.test(email)) {
+            return res.status(400).json({ message: 'Format email tidak valid.' });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({ message: 'Password minimal 6 karakter.' });
+        }
+
+        if (!VALID_ROLES.includes(role)) {
+            return res.status(400).json({ message: 'Role harus bernilai ADMIN atau HUNTER.' });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 10);
+        const [result] = await pool.query(
+            `INSERT INTO users (username, email, password_hash, role, favorite_weapon)
+             VALUES (?, ?, ?, ?, ?)`,
+            [username.trim(), email.trim(), passwordHash, role, favorite_weapon || 'Great Sword']
+        );
+
+        const [newRow] = await pool.query(
+            `SELECT id, username, email, role, favorite_weapon, created_at
+             FROM users
+             WHERE id = ?`,
+            [result.insertId]
+        );
+
+        return res.status(201).json(newRow[0]);
+    } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ message: 'Username atau email sudah terdaftar.' });
+        }
+        return res.status(500).json({ message: 'Gagal menambahkan pengguna.', error: err.message });
+    }
+});
+
 module.exports = router;

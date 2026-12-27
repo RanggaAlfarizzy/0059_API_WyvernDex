@@ -127,4 +127,45 @@ router.post('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
     }
 });
 
+// PUT /api/users/:id (ADMIN Only)
+router.put('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { username, favorite_weapon, role } = req.body;
+
+        if (!username || !role) {
+            return res.status(400).json({ message: 'username dan role wajib diisi.' });
+        }
+
+        if (!VALID_ROLES.includes(role)) {
+            return res.status(400).json({ message: 'Role harus bernilai ADMIN atau HUNTER.' });
+        }
+
+        const [result] = await pool.query(
+            `UPDATE users
+             SET username = ?, favorite_weapon = ?, role = ?
+             WHERE id = ?`,
+            [username.trim(), favorite_weapon || 'Great Sword', role, id]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Pengguna tidak ditemukan.' });
+        }
+
+        const [updated] = await pool.query(
+            `SELECT id, username, email, role, favorite_weapon, created_at
+             FROM users
+             WHERE id = ?`,
+            [id]
+        );
+
+        return res.status(200).json(updated[0]);
+    } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ message: 'Username sudah digunakan.' });
+        }
+        return res.status(500).json({ message: 'Gagal memperbarui data pengguna.', error: err.message });
+    }
+});
+
 module.exports = router;

@@ -39,4 +39,56 @@ router.get('/', verifyToken, async (req, res) => {
     }
 });
 
+// POST /api/hunt-logs (HUNTER Only)
+router.post('/', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
+    try {
+        const {
+            monster_id, weapon_used, clear_time,
+            hunt_status, strategy_notes, local_proof_image_path
+        } = req.body;
+
+        if (!monster_id || !weapon_used || !clear_time || !hunt_status) {
+            return res.status(400).json({ message: 'monster_id, weapon_used, clear_time, dan hunt_status wajib diisi.' });
+        }
+
+        if (!TIME_REGEX.test(clear_time)) {
+            return res.status(400).json({ message: 'Format clear_time harus MM:SS (contoh: 08:45).' });
+        }
+
+        if (!VALID_STATUS.includes(hunt_status)) {
+            return res.status(400).json({ message: 'hunt_status harus bernilai SLAYED atau CAPTURED.' });
+        }
+
+        const [result] = await pool.query(
+            `INSERT INTO hunt_logs
+             (user_id, monster_id, weapon_used, clear_time, hunt_status, strategy_notes, local_proof_image_path)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [
+                req.user.id,
+                monster_id,
+                weapon_used,
+                clear_time,
+                hunt_status,
+                strategy_notes || null,
+                local_proof_image_path || null
+            ]
+        );
+
+        const [newRow] = await pool.query(
+            `SELECT hl.id, hl.user_id, u.username, hl.monster_id, m.name AS monster_name,
+                    hl.weapon_used, hl.clear_time, hl.hunt_status,
+                    hl.strategy_notes, hl.local_proof_image_path, hl.hunted_at
+             FROM hunt_logs hl
+             JOIN users u ON hl.user_id = u.id
+             JOIN monsters m ON hl.monster_id = m.id
+             WHERE hl.id = ?`,
+            [result.insertId]
+        );
+
+        return res.status(201).json(newRow[0]);
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal menambahkan jurnal berburu.', error: err.message });
+    }
+});
+
 module.exports = router;

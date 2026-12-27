@@ -91,4 +91,63 @@ router.post('/', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
     }
 });
 
+// PUT /api/hunt-logs/:id (HUNTER Only)
+router.put('/:id', verifyToken, authorizeRoles('HUNTER'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const {
+            monster_id, weapon_used, clear_time,
+            hunt_status, strategy_notes, local_proof_image_path
+        } = req.body;
+
+        if (!monster_id || !weapon_used || !clear_time || !hunt_status) {
+            return res.status(400).json({ message: 'monster_id, weapon_used, clear_time, dan hunt_status wajib diisi.' });
+        }
+
+        if (!TIME_REGEX.test(clear_time)) {
+            return res.status(400).json({ message: 'Format clear_time harus MM:SS (contoh: 08:45).' });
+        }
+
+        if (!VALID_STATUS.includes(hunt_status)) {
+            return res.status(400).json({ message: 'hunt_status harus bernilai SLAYED atau CAPTURED.' });
+        }
+
+        const [result] = await pool.query(
+            `UPDATE hunt_logs
+             SET monster_id = ?, weapon_used = ?, clear_time = ?,
+                 hunt_status = ?, strategy_notes = ?, local_proof_image_path = ?
+             WHERE id = ? AND user_id = ?`,
+            [
+                monster_id,
+                weapon_used,
+                clear_time,
+                hunt_status,
+                strategy_notes || null,
+                local_proof_image_path || null,
+                id,
+                req.user.id
+            ]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Jurnal tidak ditemukan atau bukan milik Anda.' });
+        }
+
+        const [updated] = await pool.query(
+            `SELECT hl.id, hl.user_id, u.username, hl.monster_id, m.name AS monster_name,
+                    hl.weapon_used, hl.clear_time, hl.hunt_status,
+                    hl.strategy_notes, hl.local_proof_image_path, hl.hunted_at
+             FROM hunt_logs hl
+             JOIN users u ON hl.user_id = u.id
+             JOIN monsters m ON hl.monster_id = m.id
+             WHERE hl.id = ?`,
+            [id]
+        );
+
+        return res.status(200).json(updated[0]);
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal memperbarui jurnal berburu.', error: err.message });
+    }
+});
+
 module.exports = router;

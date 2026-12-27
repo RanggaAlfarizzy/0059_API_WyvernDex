@@ -59,4 +59,42 @@ router.get('/:id', verifyToken, async (req, res) => {
     }
 });
 
+// POST /api/monsters (ADMIN Only)
+router.post('/', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+    try {
+        const {
+            series_id, name, species_type, element_weakness,
+            ailment_weakness, habitat, danger_level, image_url
+        } = req.body;
+
+        if (!series_id || !name || !species_type || !element_weakness || !ailment_weakness || !habitat) {
+            return res.status(400).json({ message: 'Semua kolom wajib diisi.' });
+        }
+
+        const level = Number(danger_level);
+        if (isNaN(level) || level < 1 || level > 10) {
+            return res.status(400).json({ message: 'danger_level harus bernilai antara 1 hingga 10.' });
+        }
+
+        const [result] = await pool.query(
+            `INSERT INTO monsters
+             (series_id, name, species_type, element_weakness, ailment_weakness, habitat, danger_level, image_url)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [series_id, name, species_type, element_weakness, ailment_weakness, habitat, level, image_url || null]
+        );
+
+        const [newRow] = await pool.query(
+            `SELECT m.*, gs.title AS series_title
+             FROM monsters m
+             JOIN game_series gs ON m.series_id = gs.id
+             WHERE m.id = ?`,
+            [result.insertId]
+        );
+
+        return res.status(201).json(newRow[0]);
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal menambahkan monster.', error: err.message });
+    }
+});
+
 module.exports = router;

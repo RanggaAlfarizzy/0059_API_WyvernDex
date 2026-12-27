@@ -168,4 +168,25 @@ router.put('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
     }
 });
 
+// DELETE /api/users/:id (ADMIN Only)
+router.delete('/:id', verifyToken, authorizeRoles('ADMIN'), async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (Number(id) === req.user.id) {
+            return res.status(400).json({ message: 'Tidak dapat menghapus akun sendiri yang sedang aktif.' });
+        }
+
+        const [result] = await pool.query('DELETE FROM users WHERE id = ?', [id]);
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Pengguna tidak ditemukan.' });
+        }
+
+        return res.status(200).json({ message: 'Pengguna berhasil dihapus.' });
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal menghapus pengguna.', error: err.message });
+    }
+});
+
 module.exports = router;

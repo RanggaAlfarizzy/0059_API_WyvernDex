@@ -68,6 +68,47 @@ router.post('/', async (req, res) => {
     }
 });
 
+// PUT /api/loadouts/:id
+router.put('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const {
+            monster_id, loadout_name, recommended_weapon,
+            item_pouch_list, canteen_food_buff
+        } = req.body;
+
+        if (!monster_id || !loadout_name || !recommended_weapon || !item_pouch_list || !canteen_food_buff) {
+            return res.status(400).json({ message: 'Semua kolom loadout wajib diisi.' });
+        }
+
+        const [result] = await pool.query(
+            `UPDATE hunt_loadouts
+             SET monster_id = ?, loadout_name = ?, recommended_weapon = ?,
+                 item_pouch_list = ?, canteen_food_buff = ?
+             WHERE id = ? AND user_id = ?`,
+            [monster_id, loadout_name, recommended_weapon, item_pouch_list, canteen_food_buff, id, req.user.id]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Loadout tidak ditemukan atau bukan milik Anda.' });
+        }
+
+        const [updated] = await pool.query(
+            `SELECT l.id, l.user_id, l.monster_id, m.name AS monster_name,
+                    l.loadout_name, l.recommended_weapon, l.item_pouch_list,
+                    l.canteen_food_buff, l.updated_at
+             FROM hunt_loadouts l
+             JOIN monsters m ON l.monster_id = m.id
+             WHERE l.id = ?`,
+            [id]
+        );
+
+        return res.status(200).json(updated[0]);
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal memperbarui preset loadout.', error: err.message });
+    }
+});
+
 // DELETE /api/loadouts/:id
 router.delete('/:id', async (req, res) => {
     try {

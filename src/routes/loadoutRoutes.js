@@ -33,4 +33,39 @@ router.get('/', async (req, res) => {
     }
 });
 
+// POST /api/loadouts
+router.post('/', async (req, res) => {
+    try {
+        const {
+            monster_id, loadout_name, recommended_weapon,
+            item_pouch_list, canteen_food_buff
+        } = req.body;
+
+        if (!monster_id || !loadout_name || !recommended_weapon || !item_pouch_list || !canteen_food_buff) {
+            return res.status(400).json({ message: 'Semua kolom loadout wajib diisi.' });
+        }
+
+        const [result] = await pool.query(
+            `INSERT INTO hunt_loadouts
+             (user_id, monster_id, loadout_name, recommended_weapon, item_pouch_list, canteen_food_buff)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [req.user.id, monster_id, loadout_name, recommended_weapon, item_pouch_list, canteen_food_buff]
+        );
+
+        const [newRow] = await pool.query(
+            `SELECT l.id, l.user_id, l.monster_id, m.name AS monster_name,
+                    l.loadout_name, l.recommended_weapon, l.item_pouch_list,
+                    l.canteen_food_buff, l.updated_at
+             FROM hunt_loadouts l
+             JOIN monsters m ON l.monster_id = m.id
+             WHERE l.id = ?`,
+            [result.insertId]
+        );
+
+        return res.status(201).json(newRow[0]);
+    } catch (err) {
+        return res.status(500).json({ message: 'Gagal menambahkan preset loadout.', error: err.message });
+    }
+});
+
 module.exports = router;
